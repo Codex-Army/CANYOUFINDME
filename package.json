@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "engines": { "node": ">=22.5.0" },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
+   "start": "node --experimental-sqlite server.js"
     "test": "node --disable-warning=ExperimentalWarning test/smoke.js"
   },
   "dependencies": {}
