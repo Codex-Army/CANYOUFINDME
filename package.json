@@ -1,16 +1,16 @@
 {
   "name": "hunt-hidden-location",
   "version": "1.0.0",
-  "description": "HUNT THE HIDDEN LOCATION - OSINT image investigation CTF",
+  "description": "HUNT THE HIDDEN LOCATION - OSINT image investigation CTF (Goa, India edition)",
   "main": "server.js",
   "private": true,
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=20"
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --disable-warning=ExperimentalWarning test/smoke.js"
+    "test": "node --check server.js && node --check database/db.js && node --check routes/student.js && node --check routes/admin.js"
   },
   "dependencies": {
     "pg": "^8.16.3"

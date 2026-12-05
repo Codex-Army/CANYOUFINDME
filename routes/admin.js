@@ -4,7 +4,7 @@ const config = require('../config');
 const store = require('../database/db');
 const { json, readJson, parseCookies, setCookie, rateLimit, clientIp, safeEqual } = require('../lib/http');
 
-const TTL = 8 * 3600; // seconds
+const TTL = 8 * 3600;
 const sign = (payload) => crypto.createHmac('sha256', config.sessionSecret).update(payload).digest('hex');
 function issueToken() { const exp = String(Date.now() + TTL * 1000); return `${exp}.${sign('admin.' + exp)}`; }
 function validToken(tok) {
@@ -14,13 +14,12 @@ function validToken(tok) {
   return safeEqual(mac, sign('admin.' + exp));
 }
 const isAdmin = (req) => !!config.adminPassword && validToken(parseCookies(req).aid);
-
 const csvCell = (v) => {
   let s = v == null ? '' : String(v);
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // neutralize spreadsheet formula injection
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
-const iso = (t) => (t ? new Date(t).toISOString() : '');
+const iso = (t) => (t ? new Date(Number(t)).toISOString() : '');
 
 module.exports = async function adminRoutes(req, res, url) {
   const p = url.pathname;
@@ -34,12 +33,14 @@ module.exports = async function adminRoutes(req, res, url) {
     setCookie(res, req, 'aid', issueToken(), TTL);
     return json(res, 200, { ok: true }), true;
   }
-  if (req.method === 'POST' && p === '/api/admin/logout') { setCookie(res, req, 'aid', '', 0); return json(res, 200, { ok: true }), true; }
-
+  if (req.method === 'POST' && p === '/api/admin/logout') {
+    setCookie(res, req, 'aid', '', 0);
+    return json(res, 200, { ok: true }), true;
+  }
   if (!isAdmin(req)) return json(res, 401, { error: 'ADMIN AUTHENTICATION REQUIRED.' }), true;
 
   if (req.method === 'GET' && p === '/api/admin/students') {
-    const students = store.allStudents();
+    const students = await store.allStudents();
     const completed = students.filter((s) => s.status === 'COMPLETED').length;
     return json(res, 200, {
       students,
@@ -53,7 +54,8 @@ module.exports = async function adminRoutes(req, res, url) {
   }
   if (req.method === 'GET' && p === '/api/admin/export.csv') {
     const head = ['username', 'start_time', 'last_activity', 'questions_solved', 'total_points', 'completion_percent', 'status', 'completion_time'];
-    const lines = [head.join(',')].concat(store.allStudents().map((s) =>
+    const students = await store.allStudents();
+    const lines = [head.join(',')].concat(students.map((s) =>
       [s.username, iso(s.startedAt), iso(s.lastActivity), s.solved, s.points, s.percent, s.status, iso(s.completedAt)].map(csvCell).join(',')));
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="students.csv"', 'Cache-Control': 'no-store' });
     return res.end(lines.join('\r\n') + '\r\n'), true;

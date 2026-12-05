@@ -3,7 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const config = require('./config');
-require('./database/db');
+const store = require('./database/db');
 const studentRoutes = require('./routes/student');
 const adminRoutes = require('./routes/admin');
 const { json } = require('./lib/http');
@@ -76,8 +76,13 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(config.port, () => {
-  console.log(`HUNT THE HIDDEN LOCATION listening on http://localhost:${config.port}`);
-  if (!config.adminPassword) console.warn('WARNING: ADMIN_PASSWORD not set — /admin is disabled.');
-  if (config.sessionSecretIsEphemeral) console.warn('WARNING: SESSION_SECRET not set — admin sessions reset on every restart.');
+store.init().then(() => {
+  server.listen(config.port, () => {
+    console.log(`HUNT THE HIDDEN LOCATION listening on port ${config.port}`);
+    if (!config.adminPassword) console.warn('WARNING: ADMIN_PASSWORD not set — admin API is disabled.');
+    if (config.sessionSecretIsEphemeral) console.warn('WARNING: SESSION_SECRET not set — admin sessions reset on every restart.');
+  });
+}).catch((err) => {
+  console.error('Database initialization failed:', err);
+  process.exit(1);
 });
